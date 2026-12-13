@@ -63,3 +63,5 @@ target/
 # Notebook Checkpoints
 .ipynb_checkpoints/
 
+# Guide
+GUIDE.md
