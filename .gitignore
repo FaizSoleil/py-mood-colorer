@@ -67,6 +67,7 @@ target/
 GUIDE.md
 
 # Image files, for testing purposes
+test/
 *.jpg
 *.jpeg
 *.png
