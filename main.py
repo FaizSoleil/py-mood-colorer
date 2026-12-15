@@ -37,13 +37,15 @@ def center_pixels(flat_pixels, mean_color):
     centered_pixels = flat_pixels - mean_color
     return centered_pixels
 
-def main():
-    if len(sys.argv) != 2:
-        print("Bad format! Usage: python main.py <image_file>")
-        return
+# return a 3 x 3 matrix where the entries are [Red, Green, Blue] x [Red, Green, Blue] 
+def compute_covariance_matrix(centered_pixels):
+    pixel_count       = centered_pixels.shape[0]              # get size of the list
+    transposed_pixel  = centered_pixels.T                   # transpose list
+    sum_product       = transposed_pixel @ centered_pixels  # op for matrix multiplication
+    covariance_matrix = sum_product / pixel_count           # divide all index by pixel count 
+    return covariance_matrix
 
-    image_path = sys.argv[1]
-
+def print_data(image_path):
     my_image = load_image(image_path)
     print(f"Opened: {image_path}")
     print(f"Size: {my_image.width} x {my_image.height} px")
@@ -56,7 +58,26 @@ def main():
 
     flattened_pixel_array = flatten_pixels(pixel_array)
     print(f"Flat shape: {flattened_pixel_array.shape}")
-    print(f"First 10 pixels: {flattened_pixel_array[:10]}")
+    print(f"First 10 pixels: \n{flattened_pixel_array[:10]}")
+
+    mean_color = compute_mean_color(flattened_pixel_array)
+    print(f"Center RGB values: {mean_color}")
+
+    centered_pixels = center_pixels(flattened_pixel_array, mean_color)
+    new_mean_color = compute_mean_color(centered_pixels)
+    print(f"Center after subtracting mean from array: {new_mean_color}")
+
+    covariance = compute_covariance_matrix(centered_pixels)
+    print(f"Covariance matrix: \n{covariance}")
+
+
+def main():
+    if len(sys.argv) != 2:
+        print("Bad format! Usage: python main.py <image_file>")
+        return
+
+    image_path = sys.argv[1]
+    print_data(image_path)
 
 if __name__=="__main__":
     main()
