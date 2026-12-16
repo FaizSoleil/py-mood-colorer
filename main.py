@@ -45,7 +45,48 @@ def compute_covariance_matrix(centered_pixels):
     covariance_matrix = sum_product / pixel_count           # divide all index by pixel count 
     return covariance_matrix
 
-def print_data(image_path):
+# each COLUMN of eigenvectors is one eigenvector
+def compute_eigen(covariance_matrix):
+    eigenvalues, eigenvectors = np.linalg.eigh(covariance_matrix)
+    clipped_eigenvalues       = np.clip(eigenvalues, 1e-8, None)   # raise any eigenvalue lower than 1e-8 to 1e-8 to avoid division by 0
+    return clipped_eigenvalues, eigenvectors
+
+# 
+def matrix_power(eigenvalues, eigenvectors, power):
+    powered_eigenvalues = eigenvalues ** power
+    diag_matrix = np.diag(eigenvalues)
+    result = eigenvectors @ diagonal_matrix @ eigenvectors.T
+    return result
+
+# do all the functions in one bundle
+def analyze_cloud(pixels):
+    # find the center of the cloud (average color of an image)
+    center = compute_mean_color(pixels)
+
+    # slide the cloud so its center sits at (0, 0, 0)
+    centered_pixels = center_pixels(pixels, center)
+
+    # measure the shape of the cloud
+    covariance_matrix = compute_covariance_matrix(centered_pixels)
+
+    # find the cloud's axes (eigenvectors) and stretch intensity (eigenvalues)
+    eigenvalues, eigenvectors = compute_eigen(covariance_matrix)
+
+    return center, eigenvalues, eigenvectors
+
+def build_transformation_matrix(source_eigenvalues, source_eigenvectors, mood_eigenvalues, mood_eigenvectors):
+    # this matrix squishes the cloud into a round ball
+    flatten = matrix_power(source_eigenvalues, source_eigenvectors, -0.5)
+
+    # this matrix stretches a round ball into the mood cloud
+    reshape = matrix_power(mood_eigenvalues, mood_eigenvectors, 0.5)
+
+    # combining the two creates T, that flatten it first before reshaping it into the mood's values
+    transformer = reshape @ flatten
+
+    return transformer
+
+def data_test(image_path):
     my_image = load_image(image_path)
     print(f"Opened: {image_path}")
     print(f"Size: {my_image.width} x {my_image.height} px")
@@ -70,14 +111,37 @@ def print_data(image_path):
     covariance = compute_covariance_matrix(centered_pixels)
     print(f"Covariance matrix: \n{covariance}")
 
+    eigenvalues, eigenvectors = compute_eigen(covariance)
+    print(f"Eigenvalues: {eigenvalues}")
+
+    for i in range(3):
+        print(f"Eigenvector {i + 1} (for eigenvalue {eigenvalues[i]}): {eigenvectors[:, i]}")
 
 def main():
-    if len(sys.argv) != 2:
-        print("Bad format! Usage: python main.py <image_file>")
+    if len(sys.argv) != 3:
+        print("\x1B[1m\x1B[38;5;196m"
+            "Bad format! Usage: python main.py <image_file> <image_file>"
+        "\x1B[0m\x1B[0m")
         return
 
-    image_path = sys.argv[1]
-    print_data(image_path)
+    source_path = sys.argv[1]
+    mood_path = sys.argv[2]
+
+    source_pixels = flatten_pixels(load_pixels(load_image(source_path)))
+    mood_pixels = flatten_pixels(load_pixels(load_image(mood_path)))
+
+    source_center, source_eigenvectors, source_eigenvalues = analyze_cloud(source_pixels)
+    mood_center, mood_eigenvectors, mood_eigenvalues = analyze_cloud(mood_pixels)
+
+    print(f"Source Center (mean RGB): {source_center}")
+    print(f"Mood Center (mean RGB:): {mood_center}")
+
+    print(f"Source eigenvalues: {source_eigenvalues}")
+    print(f"Mood eigenvalues: {mood_eigenvalues}")
+
+    print(f"Source eigenvectors: {source_eigenvectors}")
+    print(f"Mood eigenvectors: {mood_eigenvectors}")
+
 
 if __name__=="__main__":
     main()
