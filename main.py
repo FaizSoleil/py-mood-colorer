@@ -1,9 +1,3 @@
-# STEP:
-#   input source, mood
-#   build(?) a space of vector (vectorspace) wherein each vector is an RGB color (R, G, B)
-#   from mood's eigenvectors(?), create a matrix T that linearly transform source so that its color distribution would be the same as mood
-#   outputs target
-
 import sys
 import numpy as np
 import PIL.Image as img # Python Imaging Library, to process images
