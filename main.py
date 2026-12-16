@@ -154,15 +154,16 @@ def data_test(image_path):
         print(f"Eigenvector {i + 1} (for eigenvalue {eigenvalues[i]}): {eigenvectors[:, i]}")
 
 def main():
-    if len(sys.argv) != 4:
+    if len(sys.argv) != 3 | len(sys.argv) != 4:
         print("\x1B[1m\x1B[38;5;196m"
-            "Bad format! Usage: python main.py <image_file> <image_file> <output_image>"
+            "Bad format! Usage: python main.py <source_image> <mood_image> <output_image>"
         "\x1B[0m\x1B[0m")
+        
         return
 
     source_path = sys.argv[1]
     mood_path = sys.argv[2]
-    output_path = sys.argv[3]
+    output_path = sys.argv[3] if len(sys.argv) == 4 else "output.jpg"
 
     process_images(source_path, mood_path, output_path)
 
