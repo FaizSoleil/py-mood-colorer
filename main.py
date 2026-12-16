@@ -54,7 +54,7 @@ def compute_eigen(covariance_matrix):
 # 
 def matrix_power(eigenvalues, eigenvectors, power):
     powered_eigenvalues = eigenvalues ** power
-    diag_matrix = np.diag(eigenvalues)
+    diagonal_matrix = np.diag(powered_eigenvalues)
     result = eigenvectors @ diagonal_matrix @ eigenvectors.T
     return result
 
@@ -85,6 +85,42 @@ def build_transformation_matrix(source_eigenvalues, source_eigenvectors, mood_ei
     transformer = reshape @ flatten
 
     return transformer
+
+def apply_transformer(source_pixels, source_center, transformer, mood_center):
+    centered_pixels = source_pixels - source_center
+    transformed_pixels = centered_pixels @ transformer.T
+    moved_pixels = transformed_pixels + mood_center
+    result_pixels = np.clip(moved_pixels, 0.0, 1.0) # clip to squeeze any values outside of 0~1 range back 
+    return result_pixels
+
+def save_image(result_pixels, height, width, output_path):
+    # returns the 2D list into a 3D one
+    result_grid = result_pixels.reshape(height, width, 3)
+
+    # multiply every entry by 255, the round any decimals into the nearest integer
+    scaled_grid = result_grid * 255.0
+    rounded_grid = np.rint(scaled_grid)
+
+    # and then convert the entire list into unsigned integer
+    byte_grid = rounded_grid.astype(np.uint8)
+
+    # and save it as image!
+    result_image = img.fromarray(byte_grid)
+    result_image.save(output_path)
+
+def process_images(source_path, mood_path, output_path=""):
+    source_grid = load_pixels(load_image(source_path))
+    height, width, _ = source_grid.shape
+    source_pixels = flatten_pixels(source_grid)
+
+    mood_pixels = flatten_pixels(load_pixels(load_image(mood_path)))
+
+    source_center, source_eigenvalues, source_eigenvectors = analyze_cloud(source_pixels)
+    mood_center, mood_eigenvalues, mood_eigenvectors = analyze_cloud(mood_pixels)
+
+    transformation = build_transformation_matrix(source_eigenvalues, source_eigenvectors, mood_eigenvalues, mood_eigenvectors)
+    result_pixels = apply_transformer(source_pixels, source_center, transformation, mood_center)
+    save_image(result_pixels, height, width, output_path)
 
 def data_test(image_path):
     my_image = load_image(image_path)
@@ -118,29 +154,17 @@ def data_test(image_path):
         print(f"Eigenvector {i + 1} (for eigenvalue {eigenvalues[i]}): {eigenvectors[:, i]}")
 
 def main():
-    if len(sys.argv) != 3:
+    if len(sys.argv) != 4:
         print("\x1B[1m\x1B[38;5;196m"
-            "Bad format! Usage: python main.py <image_file> <image_file>"
+            "Bad format! Usage: python main.py <image_file> <image_file> <output_image>"
         "\x1B[0m\x1B[0m")
         return
 
     source_path = sys.argv[1]
     mood_path = sys.argv[2]
+    output_path = sys.argv[3]
 
-    source_pixels = flatten_pixels(load_pixels(load_image(source_path)))
-    mood_pixels = flatten_pixels(load_pixels(load_image(mood_path)))
-
-    source_center, source_eigenvectors, source_eigenvalues = analyze_cloud(source_pixels)
-    mood_center, mood_eigenvectors, mood_eigenvalues = analyze_cloud(mood_pixels)
-
-    print(f"Source Center (mean RGB): {source_center}")
-    print(f"Mood Center (mean RGB:): {mood_center}")
-
-    print(f"Source eigenvalues: {source_eigenvalues}")
-    print(f"Mood eigenvalues: {mood_eigenvalues}")
-
-    print(f"Source eigenvectors: {source_eigenvectors}")
-    print(f"Mood eigenvectors: {mood_eigenvectors}")
+    process_images(source_path, mood_path, output_path)
 
 
 if __name__=="__main__":
