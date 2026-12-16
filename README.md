@@ -17,5 +17,8 @@ To activate the virtual environment (so the program is actually runnable): `.ven
 To deactivate the environment: `deactivate`.<br>
 
 ## Usage
-Since the program is not completed yet, all you can do for now is: `python main.py <image file>`.<br>
-The program accepts all kinds of image filetype and formats (48 of them, I think!).<br>
+To use the program:
+```bash
+python main.py <source_image> <mood_image> <output> # where output is optional
+```
+This program supports all kinds of image file types, including all the standard ones! (.png, .jpg, ...)<br>
